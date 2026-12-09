@@ -2324,30 +2324,41 @@ if (adminCode && rawCode === adminCode && adminAmount > 0) {
                 }
             });
 
-            const newOrder = {
-                id: orderId,
-                date: nowStr,
-                isoDate,
-                customerId: '',
-                customerName: name,
-                phone,
-                deliveryType,
-                zoneName: deliveryType === 'delivery' ? zoneObj.name : 'استلام مباشر',
-                address,
-                notes,
-                paymentMethod,
-                transferProof: paymentMethod === 'transfer' ? uploadedProofBase64 : '',
-                transferVerified: false,
-                couponCode: appliedCoupon ? appliedCoupon.code : '',
-                items: JSON.parse(JSON.stringify(cart)),
-                subtotal,
-                discount,
-                shipping,
-                total,
-                status: 'قيد المراجعة',
-                adminNotes: '',
-                settledToFinance: false
-            };
+            const orderItems = cart.map(item => {
+      const book = item.type === 'book' ? appState.books.find(b => b.id === item.id) : null;
+      const isPreorder = item.type === 'book' && (Boolean(item.preorder) || (book && Number(book.stock) <= 0));
+      return {
+        ...JSON.parse(JSON.stringify(item)),
+        preorder: isPreorder
+      };
+    });
+    const hasPreorderItems = orderItems.some(i => Boolean(i.preorder));
+
+    const newOrder = {
+      id: orderId,
+      date: nowStr,
+      isoDate,
+      customerId: '',
+      customerName: name,
+      phone,
+      deliveryType,
+      zoneName: deliveryType === 'delivery' ? zoneObj.name : 'استلام مباشر',
+      address,
+      notes,
+      paymentMethod,
+      transferProof: paymentMethod === 'transfer' ? uploadedProofBase64 : '',
+      transferVerified: false,
+      couponCode: appliedCoupon ? appliedCoupon.code : '',
+      items: orderItems,
+      hasPreorder: hasPreorderItems,
+      subtotal,
+      discount,
+      shipping,
+      total,
+      status: 'قيد المراجعة',
+      adminNotes: '',
+      settledToFinance: false
+    };
 
             attachOrderToCustomerAccount(newOrder, selectedCustomerId);
             lastKnownOrderIds.add(orderId);
