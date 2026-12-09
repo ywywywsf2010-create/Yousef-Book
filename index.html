@@ -1907,11 +1907,11 @@
                                     <span>${qty > 0 ? 'زيادة بالسلة' : 'أضف للسلة'}</span>
                                 </button>
                             </div>
-                        ` : `
-                            <button type="button" onclick="openNotifyModal('${book.id}')" class="w-full py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
-                                <i class="fa-solid fa-bell text-amber-600"></i>
-                                <span>نبهني عند التوفر</span>
-                            </button>
+                       ` : `
+        <button type="button" onclick="addToCart('book', '${book.id}', 1)" class="w-full py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+          <i class="fa-solid fa-clock-rotate-left text-amber-600"></i>
+          <span>حجز مسبق</span>
+        </button>
                         `}
                     </div>
                 </div>`;
@@ -1930,20 +1930,33 @@
         function addToCart(type, id, qty = 1) {
             if (type === 'book') {
                 const book = appState.books.find(b => b.id === id);
-                if (!book || Number(book.stock) <= 0) {
-                    return showToast('هذا الكتاب غير متوفر حالياً.', 'error');
-                }
-                const existing = cart.find(c => c.type === 'book' && c.id === id);
-                const nextQty = (existing ? existing.qty : 0) + Number(qty);
-                if (nextQty > Number(book.stock)) {
-                    return showToast(`الكمية المتاحة ${book.stock} نسخة فقط.`, 'warning');
-                }
-                if (existing) {
-                    existing.qty = nextQty;
-                } else {
-                    cart.push({ type: 'book', id: book.id, name: book.name, price: Number(book.price), qty: Number(qty) });
-                }
-                showToast(`تمت إضافة "${book.name}" للسلة`);
+                if (!book) {
+      return showToast('هذا الكتاب غير متوفّر حالياً.', 'error');
+    }
+    const isPreorder = Number(book.stock) <= 0;
+    const existing = cart.find(c => c.type === 'book' && c.id === id);
+    const nextQty = (existing ? existing.qty : 0) + Number(qty);
+    if (!isPreorder && nextQty > Number(book.stock)) {
+      return showToast(`الكمية المتاحة ${book.stock} نسخة فقط.`, 'warning');
+    }
+    if (existing) {
+      existing.qty = nextQty;
+      if (isPreorder) existing.preorder = true;
+    } else {
+      cart.push({
+        type: 'book',
+        id: book.id,
+        name: book.name,
+        price: Number(book.price),
+        qty: Number(qty),
+        preorder: isPreorder
+      });
+    }
+    showToast(
+      isPreorder
+        ? `تمت إضافة "${book.name}" للسلة (حجز مسبق).`
+        : `تمت إضافة "${book.name}" للسلة.`
+    );
             } else if (type === 'package') {
                 const pkg = appState.packages.find(p => p.id === id);
                 if (!pkg) return;
@@ -1966,11 +1979,12 @@
                 cart.splice(idx, 1);
             } else {
                 if (type === 'book') {
-                    const book = appState.books.find(b => b.id === id);
-                    if (book && newQty > Number(book.stock)) {
-                        return showToast(`الحد الأقصى المتاح ${book.stock} نسخة.`, 'warning');
-                    }
-                }
+          const book = appState.books.find(b => b.id === id);
+          const isPreorder = Boolean(cart[idx].preorder) || (book && Number(book.stock) <= 0);
+          if (!isPreorder && book && newQty > Number(book.stock)) {
+            return showToast(`الحد الأقصى المتاح ${book.stock} نسخة.`, 'warning');
+          }
+        }
                 cart[idx].qty = newQty;
             }
             updateCartUI();
@@ -2041,21 +2055,31 @@
                 </div>`;
                 return;
             }
-            container.innerHTML = cart.map(item => `
-                <div class="flex items-center justify-between gap-3 p-3.5 bg-gray-50 rounded-2xl border border-gray-200">
-                    <div class="flex-1">
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-900">${item.type === 'package' ? 'باقة' : 'كتاب'}</span>
-                        <h5 class="font-extrabold text-sm text-gray-900 mt-1">${item.name}</h5>
-                        <p class="text-xs text-emerald-800 font-bold">${item.price} جنيه × ${item.qty} = ${item.price * item.qty} جنيه</p>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                        <button type="button" onclick="updateCartItemQty('${item.type}', '${item.id}', ${item.qty - 1})" class="w-8 h-8 rounded-lg bg-white border font-black hover:bg-gray-100">-</button>
-                        <span class="w-7 text-center font-extrabold text-sm">${item.qty}</span>
-                        <button type="button" onclick="updateCartItemQty('${item.type}', '${item.id}', ${item.qty + 1})" class="w-8 h-8 rounded-lg bg-white border font-black hover:bg-gray-100">+</button>
-                        <button type="button" onclick="updateCartItemQty('${item.type}', '${item.id}', 0)" class="w-8 h-8 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 mr-1"><i class="fa-solid fa-trash-can text-xs"></i></button>
-                    </div>
-                </div>
-            `).join('');
+            container.innerHTML = cart.map(item => {
+      const isPreorder = item.type === 'book' && Boolean(item.preorder);
+      const badgeText = item.type === 'book'
+        ? (isPreorder ? 'كتاب • حجز مسبق' : 'كتاب')
+        : 'باقة';
+      const badgeClass = isPreorder
+        ? 'bg-amber-100 text-amber-900 border border-amber-300'
+        : 'bg-emerald-100 text-emerald-900';
+
+      return `
+        <div class="flex items-center justify-between gap-3 p-3.5 bg-gray-50 rounded-2xl border ${isPreorder ? 'border-amber-200' : 'border-gray-200'}">
+          <div class="flex-1">
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded ${badgeClass}">${badgeText}</span>
+            <h5 class="font-extrabold text-sm text-gray-900 mt-1">${item.name}</h5>
+            <p class="text-xs text-emerald-800 font-bold">${item.price} جنيه × ${item.qty} = ${item.price * item.qty} جنيه</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="updateCartItemQty('${item.type}', '${item.id}', ${item.qty - 1})" class="w-8 h-8 rounded-xl bg-white border border-gray-200 font-extrabold text-gray-700 hover:bg-gray-100">-</button>
+            <span class="w-7 text-center font-extrabold text-sm">${item.qty}</span>
+            <button type="button" onclick="updateCartItemQty('${item.type}', '${item.id}', ${item.qty + 1})" class="w-8 h-8 rounded-xl bg-white border border-gray-200 font-extrabold text-gray-700 hover:bg-gray-100">+</button>
+            <button type="button" onclick="updateCartItemQty('${item.type}', '${item.id}', 0)" class="w-8 h-8 rounded-xl bg-red-50 text-red-600 border border-red-100 hover:bg-red-100"><i class="fa-solid fa-trash text-xs"></i></button>
+          </div>
+        </div>
+      `;
+    }).join('');
         }
 
         function toggleDeliveryFields() {
