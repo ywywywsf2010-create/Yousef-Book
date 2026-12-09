@@ -2724,7 +2724,7 @@ if (adminCode && rawCode === adminCode && adminAmount > 0) {
 
                 return `
                 const isOrderPreorder = Boolean(o.hasPreorder) || (Array.isArray(o.items) && o.items.some(i => Boolean(i.preorder)));
-      const preorderBadgeHtml = isOrderPreorder
+     const preorderBadgeHtml = isOrderPreorder
         ? `<span class="mr-2 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300">حجز مسبق</span>`
         : '';
       return `
