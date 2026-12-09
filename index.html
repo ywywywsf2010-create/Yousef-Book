@@ -2723,17 +2723,24 @@ if (adminCode && rawCode === adminCode && adminAmount > 0) {
                     ).join('');
 
                 return `
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-200 space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
-                        <div>
-                            <span class="font-black text-base text-emerald-950" dir="ltr">${o.id}</span>
-                            <span class="text-xs text-gray-500 mr-2">${o.date}</span>
-                            ${o.settledToFinance ? `<span class="mr-2 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">مُرحّل للحسابات</span>` : ''}
+                const isOrderPreorder = Boolean(o.hasPreorder) || (Array.isArray(o.items) && o.items.some(i => Boolean(i.preorder)));
+      const preorderBadgeHtml = isOrderPreorder
+        ? `<span class="mr-2 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300">حجز مسبق</span>`
+        : '';
+
+      return `
+        <div class="bg-white rounded-2xl p-5 shadow-sm border ${isOrderPreorder ? 'border-amber-300' : 'border-gray-200'} space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+            <div>
+              <span class="font-black text-base text-emerald-950" dir="ltr">${o.id}</span>
+              <span class="text-xs text-gray-500 mr-2">${o.date}</span>
+              ${preorderBadgeHtml}
+              ${o.settledToFinance ? `<span class="mr-2 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900">مُرحّل للمالية</span>` : ''}
                         </div>
                         <div class="flex items-center gap-2 flex-wrap">
                             <select onchange="updateOrderStatus('${o.id}', this.value)" class="px-3 py-1.5 rounded-xl border font-bold text-xs bg-amber-50 text-amber-950">
-                                ${['قيد المراجعة', 'جاري التجهيز', 'خرج للتوصيل', 'تم التسليم'].map(st =>
-                                    `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`
+                         ['قيد المراجعة','جاري التجهيز','خرج للتوصيل','تم التسليم','ملغي'].map(st =>                                     
+                         `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`
                                 ).join('')}
                                 ${o.status === 'مرتجع' ? '<option value="مرتجع" selected>مرتجع</option>' : ''}
                             </select>
@@ -2814,23 +2821,85 @@ if (adminCode && rawCode === adminCode && adminAmount > 0) {
         }
 
         function updateOrderStatus(orderId, newStatus) {
-            const order = appState.orders.find(o => o.id === orderId);
-            if (!order) return;
-            order.status = newStatus;
-            if (newStatus === 'تم التسليم' && !order.settledToFinance) {
-                order.settledToFinance = true;
-                if (order.paymentMethod === 'cod') {
-                    const cust = appState.customers.find(c => c.id === order.customerId || c.phone === order.phone);
-                    if (cust) cust.totalPaid = Number(cust.totalPaid || 0) + Number(order.total);
-                }
-                showToast(`تم ترحيل الطلب ${orderId} إلى الحسابات.`);
-            } else {
-                showToast(`تم تحديث حالة الطلب ${orderId} إلى "${newStatus}".`);
+      const orderIdx = appState.orders.findIndex(o => o.id === orderId);
+      if (orderIdx === -1) return;
+      const order = appState.orders[orderIdx];
+
+      if (newStatus === 'ملغي') {
+        const nowStr = new Date().toLocaleString('ar-EG');
+
+        if (Array.isArray(order.items)) {
+          order.items.forEach(item => {
+            const isPreorderItem = Boolean(item.preorder) || Boolean(order.hasPreorder);
+            if (item.type === 'book') {
+              const b = appState.books.find(x => x.id === item.id);
+              if (b && !isPreorderItem) {
+                b.stock = Number(b.stock || 0) + Number(item.qty || 0);
+                appState.stockLogs.unshift({
+                  date: nowStr,
+                  bookName: b.name,
+                  type: 'إلغاء طلب',
+                  qty: +Number(item.qty || 0),
+                  reason: `إلغاء الطلب ${orderId}`
+                });
+              }
+            } else if (item.type === 'package') {
+              const pkg = appState.packages.find(p => p.id === item.id);
+              if (pkg && Array.isArray(pkg.bookIds)) {
+                pkg.bookIds.forEach(bId => {
+                  const b = appState.books.find(x => x.id === bId);
+                  if (b) {
+                    b.stock = Number(b.stock || 0) + Number(item.qty || 0);
+                    appState.stockLogs.unshift({
+                      date: nowStr,
+                      bookName: b.name,
+                      type: 'إلغاء طلب (باقة)',
+                      qty: +Number(item.qty || 0),
+                      reason: `إلغاء باقة في الطلب ${orderId}`
+                    });
+                  }
+                });
+              }
             }
-            saveState();
-            renderAdminOrders();
-            renderAdminCustomers();
+          });
         }
+
+        if (Array.isArray(appState.adminMessages)) {
+          appState.adminMessages = appState.adminMessages.filter(m => m.orderId !== orderId);
+        }
+
+        const cust = (appState.customers || []).find(c => c.id === order.customerId || c.phone === order.phone);
+        if (cust) {
+          if (Array.isArray(cust.orderIds)) {
+            cust.orderIds = cust.orderIds.filter(id => id !== orderId);
+          }
+          cust.totalPurchases = Math.max(0, Number(cust.totalPurchases || 0) - Number(order.total || 0));
+        }
+
+        appState.orders.splice(orderIdx, 1);
+        saveState();
+        renderAdminOrders();
+        renderAdminCustomers();
+        if (typeof renderAdminRequests === 'function') renderAdminRequests();
+        showToast(`تم إلغاء الطلب ${orderId} وإرجاع المخزون وحذف الرسالة المرتبطة به.`, 'success');
+        return;
+      }
+
+      order.status = newStatus;
+      if (newStatus === 'تم التسليم' && !order.settledToFinance) {
+        order.settledToFinance = true;
+        if (order.paymentMethod === 'cod') {
+          const cust = appState.customers.find(c => c.id === order.customerId || c.phone === order.phone);
+          if (cust) cust.totalPaid = Number(cust.totalPaid || 0) + Number(order.total);
+        }
+        showToast(`تم ترحيل الطلب ${orderId} إلى الحسابات.`, 'success');
+      } else {
+        showToast(`تم تحديث حالة الطلب ${orderId} إلى "${newStatus}".`);
+      }
+      saveState();
+      renderAdminOrders();
+      renderAdminCustomers();
+    }
 
         function returnOrder(orderId) {
             const order = appState.orders.find(o => o.id === orderId);
