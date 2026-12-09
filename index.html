@@ -2116,11 +2116,11 @@
                 updateCartSummary();
                 return;
             }
-
-            const match = rawCode.match(/^YOUSEF(\d+)$/);
-            if (match && Number(match[1]) > 0) {
-                appliedCoupon = { code: rawCode, amount: Number(match[1]) };
-                feedback.textContent = `تم تطبيق الخصم بقيمة ${match[1]} جنيه على قيمة الكتب.`;
+const adminCode = (appState.settings.couponCode || '').trim().toUpperCase();
+const adminAmount = Number(appState.settings.couponAmount || appState.settings.couponDiscount || 0);
+if (adminCode && rawCode === adminCode && adminAmount > 0) {
+    appliedCoupon = { code: rawCode, amount: adminAmount };
+    feedback.textContent = `تم تطبيق الخصم بقيمة ${adminAmount} جنيه على قيمة الكتب.`;
                 feedback.className = 'text-xs font-bold mt-1.5 text-emerald-700';
                 feedback.classList.remove('hidden');
             } else {
