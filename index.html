@@ -3382,7 +3382,8 @@ if (adminCode && rawCode === adminCode && adminAmount > 0) {
             document.getElementById('set-categories').value = s.categories.join('\n');
             document.getElementById('set-coupon-min').value = s.couponMinOrder || 0;
             document.getElementById('set-coupon-expiry').value = s.couponExpiry || '';
-
+document.getElementById('set-coupon-code').value = s.couponCode || '';
+document.getElementById('set-coupon-amount').value = s.couponAmount || '';
             document.getElementById('shipping-zones-editor').innerHTML = s.shippingZones
                 .map(z => createShippingZoneRowHTML(z.name, z.fee)).join('');
         }
@@ -3424,6 +3425,8 @@ if (adminCode && rawCode === adminCode && adminAmount > 0) {
                 colorGold: document.getElementById('set-color-gold').value,
                 shippingZones: zones.length ? zones : [{ name: 'توصيل قياسي', fee: 30 }],
                 categories: cats.length ? cats : DEFAULT_STATE.settings.categories,
+                couponCode: (document.getElementById('set-coupon-code').value || '').trim().toUpperCase(),
+  couponAmount: Number(document.getElementById('set-coupon-amount').value || 0),
                 couponMinOrder: Number(document.getElementById('set-coupon-min').value || 0),
                 couponExpiry: document.getElementById('set-coupon-expiry').value
             };
