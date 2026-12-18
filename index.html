@@ -478,7 +478,7 @@
                     <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-200">
                         <h3 class="text-lg font-extrabold text-emerald-950 mb-4 flex items-center gap-2">
                             <i class="fa-solid fa-bell text-amber-500"></i>
-                            <span>طلبات «نبهني عند التوفر»</span>
+                            <span>طلبات «حجز مسبق»</span>
                         </h3>
                         <div id="admin-notify-list" class="space-y-3 max-h-[520px] overflow-y-auto"></div>
                     </div>
@@ -1148,7 +1148,7 @@
     <div id="notify-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-2 border-amber-500 space-y-4">
             <div class="flex items-center justify-between border-b pb-3">
-                <h3 class="text-lg font-extrabold text-emerald-950">نبهني عند التوفر</h3>
+                <h3 class="text-lg font-extrabold text-emerald-950">حجز مسبق</h3>
                 <button type="button" onclick="closeModal('notify-modal')" class="text-gray-400 hover:text-gray-700"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <p class="text-xs text-gray-600">الكتاب: <span id="notify-book-title" class="font-extrabold text-emerald-900"></span></p>
@@ -1910,7 +1910,7 @@
                         ` : `
                             <button type="button" onclick="openNotifyModal('${book.id}')" class="w-full py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
                                 <i class="fa-solid fa-bell text-amber-600"></i>
-                                <span>نبهني عند التوفر</span>
+                                <span>حجز مسبق</span>
                             </button>
                         `}
                     </div>
@@ -2923,6 +2923,7 @@ if (adminCode && rawCode === adminCode && adminAmount > 0) {
             if (editId) {
                 const book = appState.books.find(b => b.id === editId);
                 if (book) {
+                    const previousStock = Number(book.stock);
                     const diff = stock - Number(book.stock);
                     if (diff !== 0) {
                         appState.stockLogs.unshift({ date: nowStr, bookName: name, type: 'تعديل مخزون', qty: diff, reason: 'تعديل يدوي' });
@@ -2947,7 +2948,20 @@ if (adminCode && rawCode === adminCode && adminAmount > 0) {
                 showToast('تمت إضافة الكتاب بنجاح.');
             }
 
-            saveState();
+            if (editId) {
+  const updatedBook = appState.books.find(b => b.id === editId);
+  const oldStockVal = typeof previousStock === 'number' ? previousStock : 0;
+  if (updatedBook && oldStockVal <= 0 && stock > 0 && Array.isArray(appState.notifyRequests)) {
+    const waitingList = appState.notifyRequests.filter(r =>
+      (r.bookId === updatedBook.id || r.bookName === updatedBook.name) && r.status !== 'notified'
+    );
+    if (waitingList.length > 0) {
+      const names = waitingList.map(w => `${w.studentName || 'عميل'} (${w.phone || '-'})`).join('، ');
+      showToast(`الكتاب "${updatedBook.name}" اتوفر! في ${waitingList.length} حجز مسبق: ${names}`, 'success');
+    }
+  }
+}
+saveState();
             resetBookForm();
             renderAdminBooks();
             renderBooks();
