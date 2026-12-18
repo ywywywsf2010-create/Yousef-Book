@@ -2632,16 +2632,40 @@ if (adminCode && rawCode === adminCode && adminAmount > 0) {
                 : '<p class="text-xs text-gray-500">لا توجد رسائل طلبات جديدة حالياً.</p>';
 
             document.getElementById('admin-notify-list').innerHTML = appState.notifyRequests.length
-                ? appState.notifyRequests.map(n => `
-                    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs flex justify-between items-center">
-                        <div>
-                            <p class="font-extrabold text-amber-950">${n.bookName}</p>
-                            <p class="text-gray-700">${n.studentName} — <span dir="ltr">${n.phone}</span></p>
-                        </div>
-                        <span class="text-[11px] text-gray-500">${n.date}</span>
-                    </div>`).join('')
-                : '<p class="text-xs text-gray-500">لا توجد طلبات تنبيه حالياً.</p>';
-        }
+          ? appState.notifyRequests.map(n => {
+              const isDone = n.status === 'notified';
+              return `
+              <div class="p-3 rounded-xl ${isDone ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'} border text-xs flex justify-between items-center gap-2">
+                <div>
+                  <p class="font-extrabold ${isDone ? 'text-emerald-950' : 'text-amber-950'}">${n.bookName}</p>
+                  <p class="text-gray-700">${n.studentName} - <span dir="ltr">${n.phone}</span></p>
+                  <span class="text-[11px] font-bold ${isDone ? 'text-emerald-700' : 'text-amber-700'}">${isDone ? 'تم الإشعار ✓' : 'قيد الانتظار'}</span>
+                </div>
+                <div class="text-left space-y-1">
+                  <div class="text-[11px] text-gray-500">${n.date}</div>
+                  <button type="button" onclick="notifyPreorderCustomer('${n.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">
+                    واتساب
+                  </button>
+                </div>
+              </div>
+            `;
+            }).join('')
+          : '<p class="text-xs text-gray-500">لا توجد طلبات تنبيه حالياً.</p>';
+            function notifyPreorderCustomer(reqId) {
+  const req = (appState.notifyRequests || []).find(r => r.id === reqId);
+  if (!req) return;
+  const digits = String(req.phone || '').replace(/\D/g, '');
+  const waPhone = digits.startsWith('01') && digits.length === 11
+    ? '20' + digits.slice(1)
+    : (digits.startsWith('20') ? digits : '20' + digits);
+  const text = encodeURIComponent(
+    `أهلاً ${req.studentName || 'بك'}، الكتاب (${req.bookName || 'المطلوب'}) بقى متوفر دلوقتي في المتجر تقدر تطلب نسختك.`
+  );
+  req.status = 'notified';
+  saveState();
+  renderAdminRequests();
+  window.open(`https://wa.me/${waPhone}?text=${text}`, '_blank', 'noopener');
+}
 
         function markMessageRead(msgId) {
             const msg = (appState.adminMessages || []).find(m => m.id === msgId);
