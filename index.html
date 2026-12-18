@@ -2701,7 +2701,7 @@ if (adminCode && rawCode === adminCode && adminAmount > 0) {
                         </div>
                         <div class="flex items-center gap-2 flex-wrap">
                             <select onchange="updateOrderStatus('${o.id}', this.value)" class="px-3 py-1.5 rounded-xl border font-bold text-xs bg-amber-50 text-amber-950">
-                                ${['قيد المراجعة', 'جاري التجهيز', 'خرج للتوصيل', 'تم التسليم'].map(st =>
+                                ${['قيد المراجعة','جاري التجهيز','خرج للتوصيل','تم التسليم','حجز مسبق'].map(st =>
                                     `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`
                                 ).join('')}
                                 ${o.status === 'مرتجع' ? '<option value="مرتجع" selected>مرتجع</option>' : ''}
