@@ -2622,9 +2622,7 @@ if (adminCode && rawCode === adminCode && adminAmount > 0) {
                             <p><b>الهاتف:</b> <span dir="ltr">${m.phone}</span> | <b>الدفع:</b> ${m.paymentText}</p>
                             <p><b>الاستلام:</b> ${m.deliveryText}</p>
                             <p><b>الأصناف:</b> ${m.itemsSummary}</p>
-<p class="font-extrabold text-emerald-900">الإجمالي: ${m.total} جنيه ${m.discount > 0 ? (خصم ${m.discount}) : ''}</p>                    </div>`).join('')
-                : '<p class="text-xs text-gray-500">لا توجد رسائل طلبات جديدة حالياً.</p>';
-
+<p class="font-extrabold text-emerald-900">الإجمالي: ${m.total} جنيه ${m.discount > 0 ? '(خصم ' + m.discount + ')' : ''}</p>
             document.getElementById('admin-notify-list').innerHTML = appState.notifyRequests.length
           ? appState.notifyRequests.map(n => {
               const isDone = n.status === 'notified';
