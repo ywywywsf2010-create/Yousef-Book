@@ -2622,18 +2622,27 @@ if (adminCode && rawCode === adminCode && adminAmount > 0) {
                             <p><b>الهاتف:</b> <span dir="ltr">${m.phone}</span> | <b>الدفع:</b> ${m.paymentText}</p>
                             <p><b>الاستلام:</b> ${m.deliveryText}</p>
                             <p><b>الأصناف:</b> ${m.itemsSummary}</p>
-<p class="font-extrabold text-emerald-900">الإجمالي: ${m.total} جنيه ${m.discount > 0 ? "(خصم " + m.discount + ")" : ""}</p>
-        </div>
-    </div>`).join('')
-: '<p class="text-xs text-gray-500">لا توجد رسائل جديدة حالياً.</p>';
-document.getElementById('admin-notify-list').innerHTML = appState.notifyRequests.length
-? appState.notifyRequests.map(n => {              const isDone = n.status === 'notified';
+                            <p class="font-extrabold text-emerald-900">الإجمالي: ${m.total} جنيه ${m.discount > 0 ? `(خصم ${m.discount} ج)` : ''}</p>
+                        </div>
+                        <div class="flex items-center gap-2 pt-1">
+                            ${!m.read ? `<button type="button" onclick="markMessageRead('${m.id}')" class="px-3 py-1 rounded-lg bg-emerald-700 text-white text-xs font-bold">تحديد كمقروء</button>` : ''}
+                            <button type="button" onclick="switchAdminTab('orders')" class="px-3 py-1 rounded-lg bg-amber-600 text-white text-xs font-bold">عرض الطلبات</button>
+                        </div>
+                    </div>`).join('')
+                : '<p class="text-xs text-gray-500">لا توجد رسائل طلبات جديدة حالياً.</p>';
+
+            document.getElementById('admin-notify-list').innerHTML = appState.notifyRequests.length
+          ? appState.notifyRequests.map(n => {
+              const isDone = n.status === 'notified';
               return `
               <div class="p-3 rounded-xl ${isDone ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'} border text-xs flex justify-between items-center gap-2">
                 <div>
                   <p class="font-extrabold ${isDone ? 'text-emerald-950' : 'text-amber-950'}">${n.bookName}</p>
                   <p class="text-gray-700">${n.studentName} - <span dir="ltr">${n.phone}</span></p>
-<span class="text-[11px] font-bold ${isDone ? 'text-emerald-700' : 'text-amber-700'}">${isDone ? 'تم الإشعار ✓' : 'قيد الانتظار'}</span>                  <div class="text-[11px] text-gray-500">${n.date}</div>
+                  <span class="text-[11px] font-bold ${isDone ? 'text-emerald-700' : 'text-amber-700'}">${isDone ? 'تم الإشعار ✓' : 'قيد الانتظار'}</span>
+                </div>
+                <div class="text-left space-y-1">
+                  <div class="text-[11px] text-gray-500">${n.date}</div>
                   <button type="button" onclick="notifyPreorderCustomer('${n.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">
                     واتساب
                   </button>
@@ -2655,6 +2664,7 @@ document.getElementById('admin-notify-list').innerHTML = appState.notifyRequests
   renderAdminRequests();
   window.open(`https://wa.me/${waPhone}?text=${text}`, '_blank', 'noopener');
 }
+
         function markMessageRead(msgId) {
             const msg = (appState.adminMessages || []).find(m => m.id === msgId);
             if (msg) {
@@ -3664,10 +3674,9 @@ document.getElementById('set-coupon-amount').value = s.couponAmount || '';
             exportBackupJSON,
             importBackupJSON,
             syncCustomerByPhone,
-            applyLinkedCustomerSelection,
-            notifyPreorderCustomer,
-         });
-       
+            applyLinkedCustomerSelection
+        });
+
         window.addEventListener('DOMContentLoaded', function() {
             document.getElementById('current-year').textContent = new Date().getFullYear();
             applySettingsToUI();
