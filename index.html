@@ -2622,10 +2622,12 @@ if (adminCode && rawCode === adminCode && adminAmount > 0) {
                             <p><b>الهاتف:</b> <span dir="ltr">${m.phone}</span> | <b>الدفع:</b> ${m.paymentText}</p>
                             <p><b>الاستلام:</b> ${m.deliveryText}</p>
                             <p><b>الأصناف:</b> ${m.itemsSummary}</p>
-<p class="font-extrabold text-emerald-900">الإجمالي: ${m.total} جنيه ${m.discount > 0 ? '(خصم ' + m.discount + ')' : ''}</p>
-            document.getElementById('admin-notify-list').innerHTML = appState.notifyRequests.length
-          ? appState.notifyRequests.map(n => {
-              const isDone = n.status === 'notified';
+<p class="font-extrabold text-emerald-900">الإجمالي: ${m.total} جنيه ${m.discount > 0 ? "(خصم " + m.discount + ")" : ""}</p>
+        </div>
+    </div>`).join('')
+: '<p class="text-xs text-gray-500">لا توجد رسائل جديدة حالياً.</p>';
+document.getElementById('admin-notify-list').innerHTML = appState.notifyRequests.length
+? appState.notifyRequests.map(n => {              const isDone = n.status === 'notified';
               return `
               <div class="p-3 rounded-xl ${isDone ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'} border text-xs flex justify-between items-center gap-2">
                 <div>
