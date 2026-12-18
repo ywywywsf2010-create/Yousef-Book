@@ -2622,13 +2622,7 @@ if (adminCode && rawCode === adminCode && adminAmount > 0) {
                             <p><b>الهاتف:</b> <span dir="ltr">${m.phone}</span> | <b>الدفع:</b> ${m.paymentText}</p>
                             <p><b>الاستلام:</b> ${m.deliveryText}</p>
                             <p><b>الأصناف:</b> ${m.itemsSummary}</p>
-                            <p class="font-extrabold text-emerald-900">الإجمالي: ${m.total} جنيه ${m.discount > 0 ? `(خصم ${m.discount} ج)` : ''}</p>
-                        </div>
-                        <div class="flex items-center gap-2 pt-1">
-                            ${!m.read ? `<button type="button" onclick="markMessageRead('${m.id}')" class="px-3 py-1 rounded-lg bg-emerald-700 text-white text-xs font-bold">تحديد كمقروء</button>` : ''}
-                            <button type="button" onclick="switchAdminTab('orders')" class="px-3 py-1 rounded-lg bg-amber-600 text-white text-xs font-bold">عرض الطلبات</button>
-                        </div>
-                    </div>`).join('')
+<p class="font-extrabold text-emerald-900">الإجمالي: ${m.total} جنيه ${m.discount > 0 ? (خصم ${m.discount}) : ''}</p>                    </div>`).join('')
                 : '<p class="text-xs text-gray-500">لا توجد رسائل طلبات جديدة حالياً.</p>';
 
             document.getElementById('admin-notify-list').innerHTML = appState.notifyRequests.length
