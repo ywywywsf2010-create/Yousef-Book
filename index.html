@@ -2639,8 +2639,7 @@ if (adminCode && rawCode === adminCode && adminAmount > 0) {
                 <div>
                   <p class="font-extrabold ${isDone ? 'text-emerald-950' : 'text-amber-950'}">${n.bookName}</p>
                   <p class="text-gray-700">${n.studentName} - <span dir="ltr">${n.phone}</span></p>
-                  <span class="text-[11px] font-bold ${isDone ? 'text-emerald-700' : 'text-amber-700'}">${isDone ? 'تم الإشعار ✓' : 'قيد الانتظار'}</span>
-                </div>
+                  <span class="text-[11px] font-bold ${isDone ? 'text-emerald-700' : 'text-amber-700'}">${isDone ? 'تم الإشعار ✓' : 'قيد الانتظار'}</span>                </div>
                 <div class="text-left space-y-1">
                   <div class="text-[11px] text-gray-500">${n.date}</div>
                   <button type="button" onclick="notifyPreorderCustomer('${n.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">
@@ -2664,7 +2663,6 @@ if (adminCode && rawCode === adminCode && adminAmount > 0) {
   renderAdminRequests();
   window.open(`https://wa.me/${waPhone}?text=${text}`, '_blank', 'noopener');
 }
-
         function markMessageRead(msgId) {
             const msg = (appState.adminMessages || []).find(m => m.id === msgId);
             if (msg) {
