@@ -2472,22 +2472,25 @@ if (adminCode && rawCode === adminCode && adminAmount > 0) {
         }
 
         function submitNotifyRequest(e) {
-            e.preventDefault();
-            const bookId = document.getElementById('notify-book-id').value;
-            const book = appState.books.find(b => b.id === bookId);
-            appState.notifyRequests.unshift({
-                id: 'n_' + Date.now(),
-                date: new Date().toLocaleString('ar-EG'),
-                bookName: book ? book.name : 'كتاب',
-                studentName: document.getElementById('notify-student-name').value.trim(),
-                phone: document.getElementById('notify-student-phone').value.trim()
-            });
-            saveState();
-            e.target.reset();
-            closeModal('notify-modal');
-            showToast('تم تسجيل طلب التنبيه بنجاح.');
-        }
-
+  e.preventDefault();
+  const bookId = document.getElementById('notify-book-id').value;
+  const book = appState.books.find(b => b.id === bookId);
+  const newReq = {
+    id: 'n_' + Date.now(),
+    date: new Date().toLocaleString('ar-EG'),
+    bookId: book ? book.id : bookId,
+    bookName: book ? book.name : 'كتاب',
+    studentName: document.getElementById('notify-student-name').value.trim(),
+    phone: document.getElementById('notify-student-phone').value.trim(),
+    status: 'pending'
+  };
+  appState.notifyRequests.unshift(newReq);
+  if (typeof renderAdminRequests === 'function') renderAdminRequests();
+  saveState();
+  e.target.reset();
+  closeModal('notify-modal');
+  showToast('تم تسجيل طلب التنبيه بنجاح', 'success');
+}
         function renderReviews() {
             const grid = document.getElementById('reviews-grid');
             grid.innerHTML = appState.reviews.slice(0, 6).map(r => `
