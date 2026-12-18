@@ -2658,9 +2658,7 @@ if (adminCode && rawCode === adminCode && adminAmount > 0) {
   const waPhone = digits.startsWith('01') && digits.length === 11
     ? '20' + digits.slice(1)
     : (digits.startsWith('20') ? digits : '20' + digits);
-  const text = encodeURIComponent(
-    `أهلاً ${req.studentName || 'بك'}، الكتاب (${req.bookName || 'المطلوب'}) بقى متوفر دلوقتي في المتجر تقدر تطلب نسختك.`
-  );
+  const text = encodeURIComponent(`أهلاً ${req.studentName || 'بك'}، الكتاب (${req.bookName || 'المطلوب'}) بقى متوفر دلوقتي في المتجر تقدر تطلب نسختك.`);
   req.status = 'notified';
   saveState();
   renderAdminRequests();
